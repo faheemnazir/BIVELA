@@ -18,5 +18,6 @@ public class ProductVariantDTO {
     private String size;
     private String color;
     private Double price;
+    private Double discountPrice;
     private Integer stock;
 }

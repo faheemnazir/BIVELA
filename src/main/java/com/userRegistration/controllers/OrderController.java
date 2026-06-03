@@ -17,6 +17,9 @@ public class OrderController {
 
     @PostMapping("/initiate")
     public ResponseEntity<?> initiateOrder(@RequestBody OrderRequestDTO dto, Authentication auth) {
+        if (auth == null) {
+            return ResponseEntity.status(401).body("User must be logged in to place an order");
+        }
         try {
             return ResponseEntity.ok(orderService.createOrder(dto, auth.getName()));
         } catch (Exception e) {

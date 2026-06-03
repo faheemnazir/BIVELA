@@ -17,6 +17,7 @@ public class CartResponseDTO {
         private Long variantId;
         private String productName;
         private String details;
+        private String productImage;
         private Double price;
         private Integer quantity;
     }

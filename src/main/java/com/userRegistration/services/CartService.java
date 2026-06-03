@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -62,17 +63,30 @@ public class CartService {
         cartRepository.save(cart);
     }
 
+    @Transactional(readOnly = true)
     public CartResponseDTO getCart(String username) {
-        Cart cart = cartRepository.findByUserUsername(username)
-                .orElseThrow(() -> new RuntimeException("Cart not found"));
-        double total = cart.getItems().stream().mapToDouble(i -> i.getVariant().getPrice() * i.getQuantity()).sum();
+        Cart cart = cartRepository.findByUserUsername(username).orElse(null);
+        if (cart == null) {
+            return CartResponseDTO.builder()
+                    .items(new ArrayList<>())
+                    .totalPrice(0.0)
+                    .build();
+        }
+        double total = cart.getItems().stream().mapToDouble(i -> 
+            (i.getVariant().getDiscountPrice() != null ? i.getVariant().getDiscountPrice() : i.getVariant().getPrice()) * i.getQuantity()
+        ).sum();
+        
         return CartResponseDTO.builder().totalPrice(total).items(cart.getItems().stream().map(i ->
                 CartResponseDTO.CartItemDTO.builder()
-                        .cartItemId(i.getId()).variantId(i.getVariant().getId())
+                        .cartItemId(i.getId())
+                        .variantId(i.getVariant().getId())
                         .productName(i.getVariant().getProduct().getName())
                         .details(i.getVariant().getColor() + " / " + i.getVariant().getSize())
-                        .price(i.getVariant().getPrice()).quantity(i.getQuantity()).build()
-        ).toList()).build();
+                        .productImage(i.getVariant().getProduct().getPrimaryImage())
+                        .price(i.getVariant().getDiscountPrice() != null ? i.getVariant().getDiscountPrice() : i.getVariant().getPrice())
+                        .quantity(i.getQuantity())
+                        .build()
+        ).collect(Collectors.toList())).build();
     }
 
     @Transactional
@@ -84,5 +98,10 @@ public class CartService {
         ProductVariant variant = variantRepository.findById(variantId).orElseThrow();
         wishlist.getVariants().add(variant);
         wishlistRepository.save(wishlist);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Cart> getAllCarts() {
+        return cartRepository.findAll();
     }
 }

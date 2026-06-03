@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class RegistrationService {
@@ -17,16 +18,26 @@ public class RegistrationService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     public RegistrationService(UserRepository userRepository,
                                RoleRepository roleRepository,
-                               PasswordEncoder passwordEncoder) {
+                               PasswordEncoder passwordEncoder,
+                               EmailService emailService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     public User register(RegistrationDTO dto) {
+
+        if (userRepository.existsByUsername(dto.getUsername())) {
+            throw new UserAlreadyExistsException("Username is already taken");
+        }
+        if (userRepository.existsByEmail(dto.getEmail())) {
+            throw new UserAlreadyExistsException("Email is already registered");
+        }
 
         Role roleUser = roleRepository.findByName("ROLE_USER")
                 .orElseGet(() -> {
@@ -48,6 +59,26 @@ public class RegistrationService {
 
         user.getRoles().add(roleUser);
 
-        return userRepository.save(user);
+        String token = UUID.randomUUID().toString();
+        user.setVerificationToken(token);
+
+        User savedUser = userRepository.save(user);
+
+        // Send verification email
+        emailService.sendVerificationEmail(savedUser.getEmail(), token);
+
+        return savedUser;
+    }
+
+    public boolean verifyUser(String token) {
+        java.util.Optional<User> userOpt = userRepository.findByVerificationToken(token);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            user.setIsVerified(true);
+            user.setVerificationToken(null);
+            userRepository.save(user);
+            return true;
+        }
+        return false;
     }
 }

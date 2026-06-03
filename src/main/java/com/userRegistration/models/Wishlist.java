@@ -7,17 +7,21 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Data
+@Getter
+@Setter
 @NoArgsConstructor @AllArgsConstructor @Builder
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Wishlist {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @EqualsAndHashCode.Include
     private Long id;
 
     @OneToOne
     @JoinColumn(name = "user_id")
     private User user;
 
+    @Builder.Default
     @ManyToMany
     @JoinTable(
             name = "wishlist_variants",

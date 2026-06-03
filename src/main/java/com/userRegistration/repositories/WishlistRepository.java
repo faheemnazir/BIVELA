@@ -1,5 +1,6 @@
 package com.userRegistration.repositories;
 
+import com.userRegistration.models.User;
 import com.userRegistration.models.Wishlist;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -7,4 +8,5 @@ import java.util.Optional;
 
 public interface WishlistRepository extends JpaRepository<Wishlist, Long> {
     Optional<Wishlist> findByUserUsername(String username);
+    Optional<Wishlist> findByUser(User user);
 }

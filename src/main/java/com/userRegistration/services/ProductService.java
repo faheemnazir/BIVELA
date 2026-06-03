@@ -24,15 +24,33 @@ public class ProductService {
     private final Cloudinary cloudinary;
 
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = "products", allEntries = true)
     public ProductResponseDTO createProduct(ProductRequestDTO dto, List<MultipartFile> files) {
 
-        Category category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+        Category category = null;
+        if (dto.getCategoryId() != null) {
+            category = categoryRepository.findById(dto.getCategoryId()).orElse(null);
+        }
+        
+        if (category == null && dto.getCategoryName() != null && !dto.getCategoryName().trim().isEmpty()) {
+            String catName = dto.getCategoryName().trim();
+            category = categoryRepository.findByName(catName).orElse(null);
+            if (category == null) {
+                Category newCat = Category.builder()
+                        .name(catName)
+                        .description(catName + " Category")
+                        .build();
+                category = categoryRepository.save(newCat);
+            }
+        }
+        
+        if (category == null) {
+            throw new RuntimeException("Valid Category ID or Category Name is required");
+        }
 
         Product product = Product.builder()
                 .name(dto.getName())
                 .description(dto.getDescription())
-                .basePrice(dto.getBasePrice())
                 .isActive(true)
                 .category(category)
                 .build();
@@ -68,12 +86,16 @@ public class ProductService {
         return mapToDTO(savedProduct);
     }
 
+    @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable("products")
     public List<ProductResponseDTO> getAllProducts() {
         return productRepository.findAll().stream()
                 .map(this::mapToDTO)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "products", key = "#id")
     public ProductResponseDTO getProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
@@ -81,21 +103,40 @@ public class ProductService {
     }
 
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = "products", allEntries = true)
     public ProductResponseDTO updateProduct(Long id, ProductRequestDTO dto) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        Category category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+        Category category = null;
+        if (dto.getCategoryId() != null) {
+            category = categoryRepository.findById(dto.getCategoryId()).orElse(null);
+        }
+        
+        if (category == null && dto.getCategoryName() != null && !dto.getCategoryName().trim().isEmpty()) {
+            String catName = dto.getCategoryName().trim();
+            category = categoryRepository.findByName(catName).orElse(null);
+            if (category == null) {
+                Category newCat = Category.builder()
+                        .name(catName)
+                        .description(catName + " Category")
+                        .build();
+                category = categoryRepository.save(newCat);
+            }
+        }
+        
+        if (category == null) {
+            throw new RuntimeException("Valid Category ID or Category Name is required");
+        }
 
         product.setName(dto.getName());
         product.setDescription(dto.getDescription());
-        product.setBasePrice(dto.getBasePrice());
         product.setCategory(category);
 
         return mapToDTO(productRepository.save(product));
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "products", allEntries = true)
     public void deleteProduct(Long id) {
         if (!productRepository.existsById(id)) {
             throw new RuntimeException("Product not found");
@@ -130,15 +171,15 @@ public class ProductService {
                 .id(product.getId())
                 .name(product.getName())
                 .description(product.getDescription())
-                .basePrice(product.getBasePrice())
                 .categoryName(product.getCategory() != null ? product.getCategory().getName() : "Uncategorized")
                 .averageRating(avg)
                 .totalReviews(total)
+                .basePrice(product.getStartingPrice())
                 .primaryImage(primary)
                 .variants(product.getVariants() != null ? product.getVariants().stream().map(v ->
                         ProductVariantDTO.builder()
                         .id(v.getId()).size(v.getSize()).color(v.getColor())
-                        .price(v.getPrice()).stock(v.getStock()).build()
+                        .price(v.getPrice()).discountPrice(v.getDiscountPrice()).stock(v.getStock()).build()
                 ).toList() : List.of())
                 .images(product.getImages() != null ? product.getImages().stream().map(i ->
                         ProductImageDTO.builder().imageUrl(i.getImageUrl()).isPrimary(i.getIsPrimary()).build()

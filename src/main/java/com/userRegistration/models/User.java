@@ -10,7 +10,10 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", indexes = {
+    @Index(name = "idx_user_username", columnList = "username"),
+    @Index(name = "idx_user_email", columnList = "email")
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -33,6 +36,8 @@ public class User {
 
     private String firstName;
     private String lastName;
+    private String phoneNumber;
+    @Builder.Default
     @ManyToMany(fetch = FetchType.EAGER, cascade = CascadeType.PERSIST)
     @JoinTable(
             name = "user_roles",
@@ -40,6 +45,18 @@ public class User {
             inverseJoinColumns = @JoinColumn(name = "role_id")
     )
     private Set<Role> roles = new HashSet<>();
+    private String address;
+    private String city;
+    private String state;
+    private String zipCode;
+    private Double latitude;
+    private Double longitude;
+
+    @Builder.Default
+    private Boolean isVerified = false;
+
+    private String verificationToken;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 }

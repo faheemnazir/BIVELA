@@ -16,6 +16,7 @@ public class ProductRequestDTO {
     private String description;
     private Double basePrice;
     private Long categoryId;
+    private String categoryName;
     private List<ProductVariantDTO> variants;
     private List<Review> reviews;
 }

@@ -8,6 +8,12 @@ import java.util.List;
 @Data
 public class OrderRequestDTO {
     private List<ItemRequest> items;
+    private String shippingAddress;
+    private String city;
+    private String state;
+    private String zipCode;
+    private Double latitude;
+    private Double longitude;
 
     @Data
     public static class ItemRequest {
